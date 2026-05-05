@@ -58,3 +58,13 @@ The system is designed around a specialized pipeline that transforms raw floatin
     -   Blocks of rANS coded streams paired with raw escape data.
 -   **Reconstruction**: Decoded data is exported to standard `.ply` format compatible with 3DGS viewers.
 
+
+## Attempts at Pre-Encoding preparation
+
+The following attempts were made to optimize VPCC encoding through first optimizing the arrangement and formatting of the gaussian data. Attempts were largely unsuccessful, but have been documented here for future purposes.
+
+1. **Hilbert Ordering** - Use a Hilbert ordering to sort the gaussians by position instead of the currently used Morton Curve ordering. While this resulted in a more optimal ordering for position, improvements were not significantly better, and were sometimes, in fact, worse, because this rotation and scale less optimally ordered. It may be worth having another attempt at this in which rotation and/or scale are also weighted into the ordering to sort the gaussians more optimally. I was unsuccessful in producing any improvements doing this, but it may be something worth trying again.
+2. **Logarithmc Scale** - Experimented with encoding the lotharithmic (base 2) value of scale and opacity components instead of encoding these components on a linear scale. However, after implementing this, I discovered that .PLY files already store these components on a logarithmic scale. Thus, I was instead doubly-converting to a logarithmic scale, which decimates these values once they are encoded and quantized. 
+3. **Quaternion Log Map** - Experimented with mapping 4d rotation quaternions to 3D, unconstrained, radian-based set of coordinates stored in logarithmic space. The implementation to test this, given the current state of the rest of the code base, proved to be more intense than expected, and I was never successful in fully implementing or testing this. It may be worth another visit, but I am a bit skeptical on how much this will actually help compression, as the three rotation components will likely have less compression-friendly correlation between points than the original 4D component.
+4. **Quaternion Sign Fixing** - Quaternions have the same value when their signs are flipped, meaning for quaternion `q`, `q = -q`. Attempted to use this to smooth out correlation between quaternions by flipping the sign of each quaternion if it was approximately opposite (within a range) to the quaternion before it. However, this had no significant impact upon the final compression. Unclear if the data I was using was already pretty optimized (though trials did flip several hundred signs) or if this simply has no siginficant effect on the gaussian's compression.
+
